@@ -1,0 +1,31 @@
+{
+  "id": 101,
+  "amount": 12.349,
+  "customer": {
+    "name": "Nikhil",
+    "vip": true,
+    "address": {
+      "city": "Boston",
+      "zip": "02101"
+    }
+  },
+  "tags": ["priority", "gift"],
+  "attrs": {
+    "channel": "mobile"
+  },
+  "trail": {
+    "points": [
+      { "x": 1.233, "y": 2.344 },
+      { "x": 3.456, "y": 4.567 }
+    ]
+  },
+  "metadata": {
+    "source": "checkout",
+    "trace_id": "abc-123"
+  },
+  "event": {
+    "kind": "Created",
+    "at": "2026-02-20T10:01:00Z",
+    "actor": "system"
+  }
+}

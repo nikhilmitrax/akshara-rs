@@ -1,0 +1,14 @@
+custom ApproxF32 {
+  shape: f32,
+  diff: comparator("approx_2dp"),
+}
+
+custom UniqueInt {
+  shape: int,
+  diff: always_different,
+}
+
+shape Metadata = {
+  source: string,
+  trace_id?: string,
+}

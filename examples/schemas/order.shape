@@ -1,0 +1,41 @@
+import "common.shape"
+
+shape Address = {
+  city: string,
+  zip: string,
+}
+
+shape Point<T> = {
+  x: T,
+  y: T,
+}
+
+shape Trail<T> = {
+  points: [Point<T>],
+}
+
+shape OrderEvent = enum(tag="kind") {
+  Created: {
+    at: string,
+    actor: string,
+  },
+  Cancelled: {
+    at: string,
+    reason?: string,
+  },
+}
+
+shape Order = {
+  id: UniqueInt,
+  amount: ApproxF32,
+  customer: {
+    name: string,
+    vip?: bool,
+    address: Address,
+  },
+  tags: [string],
+  attrs: dict<string>,
+  trail: Trail<ApproxF32>,
+  metadata?: optional<Metadata>,
+  event: OrderEvent,
+}
