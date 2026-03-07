@@ -1,22 +1,11 @@
-mod ast;
-mod comparator;
-mod emitter;
-mod engine;
-mod loader;
-mod parser;
-
 use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result};
+use akshara::{TargetLang, diff_root, emit_models, infer_shape_from_values, load_registry, parse_shape_expression, render_shape_module, validate_root};
 use clap::{Parser, Subcommand, ValueEnum};
 use serde_json::Value;
-
-use crate::emitter::{TargetLang, emit_models};
-use crate::engine::{diff_root, validate_root};
-use crate::loader::load_registry;
-use crate::parser::parse_shape_expression;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -59,6 +48,15 @@ enum Command {
         shape: String,
         #[arg(long, value_enum)]
         lang: EmitLang,
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+    /// Generate a strict schema from sample JSON values.
+    Generate {
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long, default_value = "Root")]
+        name: String,
         #[arg(long)]
         output: Option<PathBuf>,
     },
@@ -147,6 +145,28 @@ fn run() -> Result<ExitCode> {
             let root_shape = parse_shape_expression(&shape)
                 .with_context(|| format!("failed to parse root shape expression '{shape}'"))?;
             let generated = emit_models(&registry, &root_shape, lang.into_target())?;
+
+            if let Some(output_path) = output {
+                fs::write(&output_path, generated).with_context(|| {
+                    format!("failed to write output file {}", output_path.display())
+                })?;
+            } else {
+                println!("{generated}");
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Generate {
+            input,
+            name,
+            output,
+        } => {
+            let data = read_json_file(&input)?;
+            let samples = match data {
+                Value::Array(values) => values,
+                other => vec![other],
+            };
+            let inferred = infer_shape_from_values(&samples);
+            let generated = render_shape_module(&name, &inferred);
 
             if let Some(output_path) = output {
                 fs::write(&output_path, generated).with_context(|| {

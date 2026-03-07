@@ -11,6 +11,9 @@ Akshara lets you define your data shape once, then use it to:
 - validate JSON payloads (`validate`)
 - run semantic, contract-aware comparisons (`diff`)
 - generate typed models for Rust and Python (`emit`)
+- infer a strict starting schema from sample JSON values (`generate`)
+
+Akshara is available as both a CLI and an importable Rust library.
 
 Akshara is currently experimental and moving quickly toward a broader schema platform.
 
@@ -119,6 +122,31 @@ cargo run -- emit \
   --output ./models.rs
 ```
 
+### Generate a Schema From Samples
+
+If the input JSON file is a top-level array, Akshara treats each element as a separate sample and infers the most restrictive schema that fits the full set.
+
+```bash
+cargo run -- generate \
+  --input ./samples.json \
+  --name Event
+```
+
+Example output:
+
+```shape
+shape Event = enum(tag="kind") {
+  Cancelled: {
+    at: string,
+    reason: string,
+  },
+  Created: {
+    actor: string,
+    at: string,
+  },
+}
+```
+
 ## Schema DSL Snapshot
 
 Top-level statements:
@@ -181,6 +209,22 @@ Behavior notes:
 akshara validate --schema <FILE> --shape <EXPR> --input <JSON>
 akshara diff     --schema <FILE> --shape <EXPR> --left <JSON> --right <JSON>
 akshara emit     --schema <FILE> --shape <EXPR> --lang <rust|python> [--output <FILE>]
+akshara generate --input <JSON> [--name <ROOT>] [--output <FILE>]
+```
+
+## Library Usage
+
+```rust
+use akshara::{infer_shape_from_values, render_shape_module};
+use serde_json::json;
+
+let samples = vec![
+    json!({"kind": "created", "id": 1}),
+    json!({"kind": "deleted", "id": 2}),
+];
+
+let shape = infer_shape_from_values(&samples);
+let schema = render_shape_module("Event", &shape);
 ```
 
 Exit codes:
